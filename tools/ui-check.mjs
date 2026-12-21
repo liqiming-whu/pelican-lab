@@ -101,7 +101,7 @@ try {
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /300/)
   await button('关闭通知').click()
   await goto('鹈鹕实验室')
-  await expect(page.locator('iframe')).toHaveCount(2)
+  await expect(page.locator('iframe')).toHaveCount(3)
   const times = async () =>
     page
       .locator('iframe')
@@ -118,19 +118,28 @@ try {
   await page.waitForTimeout(250)
   assert.deepEqual(await times(), t)
   await button('回到开头').click()
-  assert.deepEqual(await times(), [0, 0])
+  assert.deepEqual(await times(), [0, 0, 0])
   await button('前进一步').click()
   assert.ok(Math.abs((await times())[1] - 1 / 30) < 0.001)
   await page.getByRole('slider').focus()
   await page.keyboard.press('ArrowRight')
   assert.ok(Math.abs((await times())[1] - 0.04) < 0.001)
+  await button('双栏').click()
+  await expect(page.locator('iframe')).toHaveCount(2)
+  await button('三栏').click()
+  await expect(page.locator('iframe')).toHaveCount(3)
   await button('交换前两栏').click()
   await page.getByLabel('播放速度').selectOption('0.5')
   await button('同步播放').click()
   await button('复制评价材料').click()
   await button('复制评价词与源码').click()
   const review = await page.evaluate(() => navigator.clipboard.readText())
-  assert.ok(review.includes('作品 B') && !review.includes('Ada(ChatGPT)'))
+  assert.ok(
+    review.includes('作品 B') &&
+      review.includes('作品 C') &&
+      !review.includes('Ada(ChatGPT)') &&
+      !review.includes('Gemini 4 Neon'),
+  )
   await button('关闭').click()
   await button('导入 SVG').click()
   const source = page.locator('dialog textarea')
@@ -143,6 +152,8 @@ try {
   await button('加入对照').click()
   await expect(page.locator('iframe')).toHaveCount(3)
   await snap('three')
+  await button('恢复基准').click()
+  await expect(page.locator('iframe')).toHaveCount(3)
   await button('大图对照').click()
   await page.keyboard.press('Escape')
   await button('提示词与生成').click()

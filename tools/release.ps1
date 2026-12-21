@@ -40,7 +40,7 @@ if ((Get-FileHash $portable).Hash -ne (Get-FileHash $binary).Hash -or (Get-FileH
 
 # Only these files belong in the ZIP. Never distribute profiles, local DBs or test data.
 $members = [ordered]@{"$base-Portable.exe"=$portable}
-foreach ($name in @('README.md','docs/workspace.png','docs/compare.png','docs/verification.md',
+foreach ($name in @('README.md','docs/mark.svg','docs/workspace.png','docs/compare.png','docs/verification.md',
     'licenses/Candy-Eval-MIT.txt','licenses/Dubias-MIT.txt','licenses/React-MIT.txt','licenses/Tauri-MIT.txt','licenses/Lucide.txt')) {
     $members[$name] = Join-Path $root $name
 }

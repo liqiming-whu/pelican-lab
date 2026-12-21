@@ -2,12 +2,14 @@
 import { expect, it, describe } from 'vitest'
 import { parseSvg } from '../src/svg'
 import coast from '../src/assets/pelican-coast-gpt6.3astra.svg?raw'
+import harbor from '../src/assets/pelican-harbor-gemini4neon.svg?raw'
 import sunset from '../src/assets/pelican-bicycle-deepseekv4.1flash-1214.svg?raw'
 import { topics, reviewText } from '../src/prompts'
 import { percent, grade, candyEntry } from '../src/data'
 describe('本地 SVG 基准', () => {
   it.each([
     [coast, '0 0 1200 900', 116],
+    [harbor, '0 0 1200 680', 74],
     [sunset, '0 0 1200 720', 55],
   ] as const)('验证画幅和原始动画数量 %#', (code, view, count) => {
     const result = parseSvg(code)
@@ -43,11 +45,20 @@ describe('本地 SVG 基准', () => {
     ).toThrow()
   })
   it('匿名评价和题库', () => {
-    const t = reviewText([{ id: 'example', name: 'SECRET', label: 'HIDE', svg: coast }], true)
+    const t = reviewText(
+      [
+        { id: 'example', name: 'SECRET', label: 'HIDE', svg: coast },
+        { id: 'harbor', name: 'Gemini 4 Neon', label: '金湾满载', svg: harbor },
+      ],
+      true,
+    )
     expect(t).not.toContain('SECRET')
     expect(t).not.toContain('Ada(ChatGPT)')
     expect(t).not.toContain('海风正好')
+    expect(t).not.toContain('Gemini 4 Neon')
+    expect(t).not.toContain('金湾满载')
     expect(t).toContain('作品 A')
+    expect(t).toContain('作品 B')
     expect(topics).toHaveLength(8)
   })
 })

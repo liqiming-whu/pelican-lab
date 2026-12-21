@@ -21,7 +21,7 @@ export const titles: Record<Page, string> = {
   settings: '设置',
 }
 export const kindNames: Record<Kind, string> = { fp: '数字指纹', candy: '糖果题', art: '鹈鹕动画' }
-export const builtinIds = ['coast', 'sunset']
+export const builtinIds = ['coast', 'harbor', 'sunset']
 export type Theme = 'light' | 'dark' | 'system'
 export interface Settings {
   theme: Theme

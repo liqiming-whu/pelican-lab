@@ -329,9 +329,9 @@ export function Preferences() {
         <div className="between">
           <div>
             <h3>
-              Pelican Lab <span className="subtle">0.1.1</span>
+              Pelican Lab <span className="subtle">0.1.2</span>
             </h3>
-            <p className="hint">内置两份 SVG 参考作品 · 基于 Dubias 和 Candy Eval</p>
+            <p className="hint">内置三份 SVG 参考作品 · 基于 Dubias 和 Candy Eval</p>
           </div>
           <button onClick={() => setLicense(true)}>
             <BookOpen />

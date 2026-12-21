@@ -33,9 +33,11 @@ import { Player, type Option } from './Player'
 import { constraints, topics } from './prompts'
 import { maxSVG, parseSvg } from './svg'
 import coast from './assets/pelican-coast-gpt6.3astra.svg?raw'
+import harbor from './assets/pelican-harbor-gemini4neon.svg?raw'
 import sunset from './assets/pelican-bicycle-deepseekv4.1flash-1214.svg?raw'
 const baselines: Art[] = [
   { id: 'coast', name: 'GPT-6.3 Astra', label: '海风正好', svg: coast },
+  { id: 'harbor', name: 'Gemini 4 Neon', label: '金湾满载', svg: harbor },
   { id: 'sunset', name: 'DeepSeek V4.1 Flash 1214', label: '落日栈道', svg: sunset },
 ]
 type PromptItem = (typeof topics)[number]
@@ -205,7 +207,8 @@ export function ArtPage() {
   function include(images: Art[]) {
     if (!images.length) return
     const primary = images.slice(0, 3)
-    if (primary.length === 1) primary.push(...baselines.filter((x) => x.id !== primary[0].id))
+    if (primary.length === 1)
+      primary.push(...baselines.filter((x) => x.id !== primary[0].id).slice(0, 2))
     compare(primary)
   }
   async function pick(ids: string[]) {
@@ -385,7 +388,7 @@ export function ArtPage() {
               <button
                 className="icon ghost"
                 aria-label="恢复基准"
-                title="恢复两份基准"
+                title="恢复三份基准"
                 onClick={() => compare(baselines)}
               >
                 <RotateCcw />
