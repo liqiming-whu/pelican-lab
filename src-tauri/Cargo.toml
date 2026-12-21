@@ -1,0 +1,42 @@
+[package]
+name = "pelican-lab"
+version = "0.1.1"
+edition = "2024"
+description = "Pelican Lab desktop"
+authors = ["Venuslee"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+lmfpd = "=0.4.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+tokio = { version = "1", features = ["time", "macros", "sync"] }
+tokio-util = "0.7"
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.11"
+ruzstd = "0.9"
+rfd = "0.18"
+url = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = {version="0.61", features= ["Win32_System_Threading", "Win32_System_Diagnostics_Debug"] }
+keyring = { version = "3.6", features = ["windows-native"] }
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6", features = ["apple-native"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+codegen-units = 16
+opt-level = "s"
+
+[profile.dev]
+debug = 0
