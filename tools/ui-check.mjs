@@ -24,7 +24,25 @@ try {
   const url = 'http://127.0.0.1:' + server.httpServer.address().port
   await page.addInitScript((bank) => {
     const sites = [],
-      entries = []
+      entries = [
+        {
+          meta: {
+            id: 'old',
+            kind: 'candy',
+            model: '旧版样本',
+            station: '手动导入',
+            origin: 'manual',
+            at: 1,
+            effort: '',
+            elapsed: 0,
+            summary: '命中 21',
+            attempts: 1,
+            failed: 0,
+            hits: 1,
+          },
+          detail: { samples: [{ prompt: '', text: '21' }] },
+        },
+      ]
     const current = {
       id: bank.files['shared_detector.bin'].sha256,
       built_at: bank.built_at,
@@ -40,12 +58,21 @@ try {
         if (cmd === 'check_bank') return current
         if (cmd === 'storage_info') return { portable: true, directory: 'PelicanLab-data' }
         if (cmd === 'sites') return [...sites]
-        if (cmd === 'history') return entries.map((e) => e.meta)
+        if (cmd === 'history') return structuredClone(entries.map((e) => e.meta))
         if (cmd === 'save_record') {
-          entries.unshift(p)
+          entries.unshift(structuredClone(p))
           return
         }
         if (cmd === 'detail') return entries.find((e) => e.meta.id === p.id).detail
+        if (cmd === 'review_candy') {
+          const score = entries.find((e) => e.meta.id === p.id).meta.candy[p.index]
+          score.manual = { ...score.manual, [p.axis]: p.verdict }
+          return
+        }
+        if (cmd === 'save_text') {
+          window.exported = p.text
+          return true
+        }
         if (cmd === 'save_site') {
           const s = { ...p.site, id: 'site1', ready: true }
           sites.push(s)
@@ -161,8 +188,19 @@ try {
   await goto('糖果推理')
   await page.locator('textarea:visible').fill('21 个')
   await button('检查回答').click()
-  await expect(page.getByText('100.0%')).toBeVisible()
+  await expect(page.getByText('100.0%', { exact: true })).toHaveCount(2)
   await snap('candy')
+  await page.locator('textarea:visible').fill('考虑21颗的情况，最终答案是22颗')
+  await button('检查回答').click()
+  await expect(page.locator('.verdict:visible h2')).toHaveText(['0.0%', '100.0%'])
+  await page.locator('textarea:visible').fill('最少21颗：10颗圆形、11颗五角星')
+  await button('检查回答').click()
+  await expect(page.getByText('最终答案正确', { exact: true })).toBeVisible()
+  await expect(page.getByText('取糖方案无效', { exact: true })).toBeVisible()
+  await page.locator('details:visible summary').filter({ hasText: '最小性证明待复核' }).click()
+  await page.getByLabel('第 1 次最小性证明').selectOption('fail')
+  await expect(page.getByText('最小性证明不充分（人工）', { exact: true })).toBeVisible()
+  await snap('candy-review')
   await goto('连接管理')
   await button('新建连接').click()
   await snap('site')
@@ -183,14 +221,58 @@ try {
   await page.locator('main input[type=checkbox]:visible').first().check()
   await page.locator('main input[type=checkbox]:visible').nth(1).check()
   await button('对照 2').click()
-  await expect(page.getByRole('dialog')).toContainText('糖果命中率')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('糖果命中率')
+  await expect(dialog).toContainText('无效 1')
+  await expect(dialog).toContainText('不充分 1')
+  await expect(dialog).toContainText('待复核 3')
+  await button('关闭').click()
+  await page.getByRole('checkbox', { name: '选择 旧版样本' }).check()
+  await button('对照 3').click()
+  await expect(dialog).toContainText('旧记录未复核')
+  await button('关闭').click()
+  await button('导出所选 CSV').click()
+  const csv = await page.evaluate(() => window.exported)
+  const [header, api, manual, legacy] = csv
+    .slice(1)
+    .split('\r\n')
+    .map((r) => r.slice(1, -1).split('","'))
+  assert.equal(legacy[header.indexOf('命中次数')], '1')
+  assert.ok(legacy.slice(13).every((cell) => cell === ''))
+  assert.equal(manual[header.indexOf('最终答案正确率')], '1')
+  assert.equal(api[header.indexOf('最终答案正确率')], '')
+  assert.equal(manual[header.indexOf('命中次数')], '1')
+  assert.equal(manual[header.indexOf('取糖方案无效数')], '1')
+  assert.equal(manual[header.indexOf('最小性证明不充分数')], '1')
+  assert.equal(api[header.indexOf('最终答案待复核数')], '3')
+  await page.locator('.recordRow:visible').nth(1).click()
+  await expect(dialog).toContainText('最小性证明不充分（人工）')
+  await button('导出完整记录').click()
+  const json = JSON.parse(await page.evaluate(() => window.exported))
+  assert.equal(json.meta.candy[0].manual.proof, 'fail')
+  assert.equal(json.meta.candy[0].proof, 'review')
+  assert.equal(json.detail.samples[0].text, '最少21颗：10颗圆形、11颗五角星')
+  await dialog.locator('summary').filter({ hasText: '最小性证明不充分' }).click()
+  await dialog.getByLabel('第 1 次最小性证明').selectOption('')
+  await expect(dialog).toContainText('最小性证明待复核')
+  await button('导出完整记录').click()
+  assert.equal(
+    JSON.parse(await page.evaluate(() => window.exported)).meta.candy[0].manual.proof,
+    null,
+  )
+  await button('关闭').click()
+  await page.locator('.recordRow:visible').filter({ hasText: '旧版样本' }).click()
+  await expect(dialog).toContainText('旧记录未复核')
+  await expect(dialog).toContainText('100.0%')
   await button('关闭').click()
   await goto('模型指纹')
   await page.getByLabel('指纹轮数').selectOption('2')
   await expect(page.getByText(/将发送 6 个请求/)).toBeVisible()
   await button('开始检测').click()
   await expect(page.getByText('第 2 / 2 轮', { exact: true })).toBeVisible()
-  await expect(page.locator('.verdict:visible h2').filter({ hasText: '有效样本不足' })).toHaveCount(2)
+  await expect(page.locator('.verdict:visible h2').filter({ hasText: '有效样本不足' })).toHaveCount(
+    2,
+  )
   await goto('参考库')
   await button('检查更新').click()
   await expect(page.locator('section:visible').first()).toContainText('与更新源一致')
@@ -202,6 +284,7 @@ try {
   for (const [name, filename] of [
     ['工作台', 'home-small'],
     ['模型指纹', 'fp-small'],
+    ['糖果推理', 'candy-small'],
     ['鹈鹕实验室', 'art-small'],
     ['参考库', 'bank-small'],
     ['设置', 'settings-small'],
@@ -210,9 +293,22 @@ try {
     await goto(name)
     await snap(filename)
   }
+  const before = await page.locator('.recordRow:visible').count()
+  await goto('设置')
+  await page.getByRole('switch', { name: '自动保存检测历史' }).click()
+  await goto('糖果推理')
+  await button('手动检测').click()
+  await page.locator('textarea:visible').fill('答案是二十一颗。圆形9颗，五角星12颗。')
+  await button('检查回答').click()
+  await expect(page.locator('.verdict:visible h2')).toHaveText(['100.0%', '0.0%'])
+  await page.locator('details:visible summary').filter({ hasText: '取糖方案有效' }).click()
+  await page.getByLabel('第 1 次最小性证明').selectOption('fail')
+  await expect(page.getByText('最小性证明不充分（人工）', { exact: true })).toBeVisible()
+  await goto('检测历史')
+  await expect(page.locator('.recordRow:visible')).toHaveCount(before)
   assert.deepEqual(failures, [])
   console.log(
-    'UI checks passed · navigation, clipboard, manual / API, 2–3 SVGs, seek, archive, history, dark, 960px',
+    'UI checks passed · navigation, clipboard, manual / API, 2–3 SVGs, seek, archive, candy review, history, CSV / JSON, dark, 960px',
   )
 } catch (e) {
   console.error(failures)

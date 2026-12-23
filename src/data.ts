@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { reviewCandy, type CandyScores } from './candy'
 
 export type Page = 'home' | 'fp' | 'candy' | 'art' | 'history' | 'sites' | 'bank' | 'settings'
 export type Kind = 'fp' | 'candy' | 'art'
@@ -103,6 +104,7 @@ export type Row = {
   attempts: number
   failed: number
   hits?: number | null
+  candy?: CandyScores
   confidence?: number | null
   version?: string | null
 }
@@ -216,7 +218,8 @@ export function fingerprintEntry(
   return { meta, detail: { samples, score, strict, request: requestOf(source) } }
 }
 export function candyEntry(samples: Sample[], source: Endpoint | string): Entry {
-  const hits = samples.filter((s) => !s.error && grade(s.text)).length
+  const candy = samples.map((s) => (s.error ? null : reviewCandy(s.text, grade(s.text))))
+  const hits = candy.filter((s) => s?.hit).length
   const total = samples.filter((s) => !s.error).length
   const summary = !total
     ? '请求失败'
@@ -226,7 +229,7 @@ export function candyEntry(samples: Sample[], source: Endpoint | string): Entry 
         : '未命中 21'
       : hits + ' / ' + total + ' 命中'
   return {
-    meta: buildRow('candy', samples, source, summary, { hits }),
+    meta: buildRow('candy', samples, source, summary, { hits, candy }),
     detail: { samples, request: requestOf(source) },
   }
 }

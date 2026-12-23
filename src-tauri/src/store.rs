@@ -39,6 +39,8 @@ pub struct Record {
     failed: usize,
     #[serde(default)]
     hits: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    candy: Option<Value>,
     #[serde(default)]
     confidence: Option<f64>,
     #[serde(default)]
@@ -240,6 +242,31 @@ impl Store {
             .map_err(err)?;
         Ok(())
     }
+    fn review_candy(&self, id: &str, index: usize, axis: &str, verdict: Option<&str>) -> Res<()> {
+        if !matches!(axis, "answer" | "plan" | "proof")
+            || !matches!(verdict, None | Some("pass" | "fail" | "review"))
+        {
+            return Err("无效的复核项".into());
+        }
+        // Only annotate a scored sample. Never replace the original result or the response.
+        let path = format!("$.candy[{index}]");
+        let changed = self
+            .0
+            .lock()
+            .map_err(err)?
+            .conn
+            .execute(
+                "UPDATE history SET meta=json_set(meta,?1,?2)
+                 WHERE id=?3 AND json_extract(meta,'$.kind')='candy'
+                 AND json_type(meta,?4)='object'",
+                params![format!("{path}.manual.{axis}"), verdict, id, path],
+            )
+            .map_err(err)?;
+        if changed != 1 {
+            return Err("找不到可复核的糖果回答".into());
+        }
+        Ok(())
+    }
     fn history(&self) -> Res<Vec<Record>> {
         let db = self.0.lock().map_err(err)?;
         let mut stmt = db
@@ -303,6 +330,16 @@ pub async fn delete_site(id: String, store: tauri::State<'_, Store>) -> Res<()> 
 #[tauri::command]
 pub async fn save_record(meta: Record, detail: Value, store: tauri::State<'_, Store>) -> Res<()> {
     store.save_record(meta, detail)
+}
+#[tauri::command]
+pub async fn review_candy(
+    id: String,
+    index: usize,
+    axis: String,
+    verdict: Option<String>,
+    store: tauri::State<'_, Store>,
+) -> Res<()> {
+    store.review_candy(&id, index, &axis, verdict.as_deref())
 }
 #[tauri::command]
 pub async fn history(store: tauri::State<'_, Store>) -> Res<Vec<Record>> {
@@ -427,6 +464,37 @@ mod tests {
         forget(&id).unwrap();
         assert_eq!(actual.unwrap(), "not-a-real-api-key");
         assert!(matches!(entry.get_password(), Err(keyring::Error::NoEntry)));
+    }
+    #[test]
+    fn candy_review_roundtrip() {
+        let t = crate::test_dir();
+        let db = Store::open(t.path()).unwrap();
+        let id = Uuid::new_v4().to_string();
+        let old = Uuid::new_v4().to_string();
+        let mut r = json!({"id":old,"at":1,"kind":"candy","origin":"manual","station":"test",
+            "model":"test","effort":"","summary":"命中 21","elapsed":0,"attempts":2,"failed":1,"hits":1});
+        let detail = json!({"samples":[{"text":"21"},{"error":"HTTP 429"}]});
+        db.save_record(serde_json::from_value(r.clone()).unwrap(), detail.clone())
+            .unwrap();
+        r["id"] = json!(id);
+        r["candy"] = json!([{"hit":true,"answer":"pass","plan":"review","proof":"review"},null]);
+        db.save_record(serde_json::from_value(r).unwrap(), detail.clone())
+            .unwrap();
+        assert!(db.review_candy(&old, 0, "proof", Some("pass")).is_err());
+        assert!(db.review_candy(&id, 1, "proof", Some("pass")).is_err());
+        assert!(db.review_candy(&id, 0, "hit", Some("fail")).is_err());
+        db.review_candy(&id, 0, "proof", Some("fail")).unwrap();
+        drop(db);
+        let db = Store::open(t.path()).unwrap();
+        let rows = db.history().unwrap();
+        assert!(rows[1].candy.is_none());
+        assert_eq!(rows[0].hits, Some(1));
+        let score = &rows[0].candy.as_ref().unwrap()[0];
+        assert_eq!(score["manual"]["proof"], "fail");
+        assert_eq!(score["proof"], "review");
+        assert_eq!(db.detail(&id).unwrap(), detail);
+        db.review_candy(&id, 0, "proof", None).unwrap();
+        assert!(db.history().unwrap()[0].candy.as_ref().unwrap()[0]["manual"]["proof"].is_null());
     }
     #[test]
     fn history_roundtrip() {

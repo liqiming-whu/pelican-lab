@@ -164,6 +164,7 @@ fn main() {
             store::history,
             store::detail,
             store::save_record,
+            store::review_candy,
             store::delete_record,
             store::save_text,
             api::ask,

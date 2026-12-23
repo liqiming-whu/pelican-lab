@@ -9,8 +9,7 @@ import {
   RefreshCw,
   ShieldCheck,
   ChartNoAxesColumn,
-  XCircle,
-  CircleHelp,
+  ChevronDown,
 } from 'lucide-react'
 import {
   analyze,
@@ -24,7 +23,6 @@ import {
   rpc,
   stamp,
   type Challenge,
-  type Detail,
   type Entry,
   type Sample,
   type Scored,
@@ -41,6 +39,7 @@ import {
   useRun,
   useSelection,
 } from './ui'
+import { axes, labels, verdict, answerRate, answerSummary, type Axis, type Verdict } from './candy'
 import candy from './assets/candy.txt?raw'
 
 export function FingerprintResult({ score, model }: { score: Scored; model: string }) {
@@ -160,38 +159,142 @@ export function Result({ entry }: { entry: Entry }) {
         </div>
       )}
       {score && <FingerprintResult score={score} model={meta.model} />}
-      {meta.kind === 'candy' && <CandyResult detail={detail} />}
+      {meta.kind === 'candy' && <CandyResult key={meta.id} entry={entry} />}
       {!!meta.failed && <ErrorText value={samples.find((x) => x.error)?.error || '部分请求失败'} />}
       <Samples items={samples} />
     </div>
   )
 }
-function CandyResult({ detail }: { detail: Detail }) {
-  const valid = detail.samples.filter((s) => !s.error)
-  const hit = valid.filter((s) => grade(s.text)).length
+function CandyResult({ entry }: { entry: Entry }) {
+  const { meta } = entry
+  const { records, refreshRecords, toast } = useLab()
+  const saved = records.find((r) => r.id === meta.id)
+  const [local, setLocal] = useState(meta.candy)
+  const [saving, setSaving] = useState(false)
+  const scores = saved?.candy ?? local
+  const total = meta.attempts - meta.failed
+  async function mark(index: number, axis: Axis, value: Verdict | null) {
+    if (!saved) {
+      setLocal((old) =>
+        old?.map((s, i) =>
+          s && i === index ? { ...s, manual: { ...s.manual, [axis]: value } } : s,
+        ),
+      )
+      return
+    }
+    setSaving(true)
+    try {
+      await rpc('review_candy', { id: meta.id, index, axis, verdict: value })
+      await refreshRecords()
+    } catch (e) {
+      toast('复核更新失败 · ' + describe(e), true)
+    } finally {
+      setSaving(false)
+    }
+  }
   return (
-    <div className="stack">
-      <div className="verdict">
-        <div className="eyebrow">独立数字 21 命中率</div>
-        <h2>{valid.length ? percent(hit / valid.length) : '—'}</h2>
-        <p>
-          {hit} / {valid.length} 次命中 · {detail.samples.length - valid.length} 次请求失败
-        </p>
-      </div>
-      <div className="wrap">
-        {detail.samples.map((s, i) => (
-          <span
-            key={i}
-            className={'pill ' + (s.error ? 'muted' : grade(s.text) ? 'positive' : 'negative')}
-          >
-            {s.error ? <CircleHelp /> : grade(s.text) ? <CheckCircle2 /> : <XCircle />}第 {i + 1} 次
-          </span>
-        ))}
+    <div className="stack slim">
+      <div className={scores ? 'two' : undefined}>
+        {scores && (
+          <div className="verdict">
+            <div className="eyebrow">最终答案正确率</div>
+            <h2>{percent(answerRate(scores))}</h2>
+            <p>{answerSummary(scores)}</p>
+          </div>
+        )}
+        <div className="verdict">
+          <div className="eyebrow">Candy Eval · 数字命中率</div>
+          <h2>{total && meta.hits != null ? percent(meta.hits / total) : '—'}</h2>
+          <p>
+            {meta.hits ?? '—'} / {total} 次命中 · {meta.failed} 次请求失败
+          </p>
+        </div>
       </div>
       <div className="hint">
-        沿用 Candy Eval 规则。回答任意位置出现独立的 21
-        就会命中，推导过程也可能触发，请核对原文。失败的请求不计入命中率。
+        原版只检查数字，推导、否定句和小数中的 21 也会命中。
+        {scores && '答案正确率仅统计已判定的最终答案。'}
       </div>
+      {!scores ? (
+        <>
+          <div className="hint">旧记录未复核，保留原版统计。</div>
+          <div className="wrap">
+            {entry.detail.samples.map((s, i) => (
+              <span key={i} className="pill">
+                第 {i + 1} 次 · {s.error ? '请求失败' : grade(s.text) ? '数字命中' : '未命中'}
+              </span>
+            ))}
+          </div>
+        </>
+      ) : (
+        total > 0 && (
+          <>
+            <h3>正确性复核</h3>
+            <div className="hint">
+              展开每次结果可人工复核。{saved ? '更改自动保存。' : '未写入历史，更改仅在本页有效。'}
+            </div>
+          </>
+        )
+      )}
+      {scores?.map((s, i) =>
+        s ? (
+          <details key={i}>
+            <summary className="wrap">
+              <ChevronDown />第 {i + 1} 次 · {s.hit ? '数字命中' : '未命中'}
+              {axes.map((axis) => {
+                const v = verdict(s, axis)
+                const [title, pass, fail] = labels[axis]
+                return (
+                  <span
+                    key={axis}
+                    className={
+                      'pill ' + (v === 'pass' ? 'positive' : v === 'fail' ? 'negative' : 'warn')
+                    }
+                  >
+                    {title}
+                    {v === 'pass' ? pass : v === 'fail' ? fail : '待复核'}
+                    {s.manual?.[axis] && '（人工）'}
+                  </span>
+                )
+              })}
+            </summary>
+            <div className="softBox stack slim">
+              <div className="hint">
+                识别总数 {s.total ?? '—'} · 圆形 {s.round ?? '—'} · 五角星 {s.star ?? '—'}
+                <br />
+                最优方案为圆形 9 颗、五角星 12 颗。请检查证明是否排除了所有少于 21 颗的取法。
+              </div>
+              {axes.map((axis) => {
+                const [title, pass, fail] = labels[axis]
+                return (
+                  <label key={axis} className="between wrap">
+                    {title}
+                    <select
+                      aria-label={'第 ' + (i + 1) + ' 次' + title}
+                      disabled={saving}
+                      value={s.manual?.[axis] ?? ''}
+                      onChange={(e) =>
+                        void mark(i, axis, (e.target.value || null) as Verdict | null)
+                      }
+                    >
+                      <option value="">
+                        自动 ·{' '}
+                        {s[axis] === 'pass' ? pass : s[axis] === 'fail' ? fail : '待人工复核'}
+                      </option>
+                      <option value="pass">人工 · {pass}</option>
+                      <option value="fail">人工 · {fail}</option>
+                      <option value="review">人工 · 待复核</option>
+                    </select>
+                  </label>
+                )
+              })}
+            </div>
+          </details>
+        ) : (
+          <span className="hint" key={i}>
+            第 {i + 1} 次 · 请求失败，未评分
+          </span>
+        ),
+      )}
     </div>
   )
 }
@@ -217,7 +320,7 @@ function Results({ kind, items }: { kind: 'fp' | 'candy'; items: Entry[] }) {
             <div className="hint">
               {fp
                 ? '三组有效回答可以获得完整排名和库内置信度。'
-                : '提交后会在这里显示命中率和回答原文。'}
+                : '提交后可分别查看数字命中率、正确性复核和回答原文。'}
             </div>
           </div>
           <div className="line" />

@@ -30,6 +30,7 @@ import {
 } from './data'
 import { Confirm, Copy, Empty, ErrorText, Modal, Spinner, useLab } from './ui'
 import { Result } from './Tests'
+import { axes, labels, tally, answerSummary, answerRate, breakdown } from './candy'
 const symbols = { fp: Fingerprint, art: Bike, candy: Candy }
 function RowName({ row }: { row: Row }) {
   const Icon = symbols[row.kind]
@@ -74,6 +75,11 @@ export function Rows({
             <RowName row={row} />
             <div className="truncate" title={row.summary}>
               {row.summary}
+              {row.kind === 'candy' && (
+                <div className="hint truncate">
+                  {row.candy ? answerSummary(row.candy) : '旧记录未复核'}
+                </div>
+              )}
               {row.confidence != null && <span className="hint"> · {percent(row.confidence)}</span>}
             </div>
             <span className="hint">{duration(row.elapsed)}</span>
@@ -86,7 +92,7 @@ export function Rows({
   )
 }
 export function RecordDialog({ row, close }: { row: Row; close: () => void }) {
-  const { toast, refreshRecords, showArt, record, settings } = useLab()
+  const { toast, refreshRecords, showArt, record, settings, records } = useLab()
   const [entry, setEntry] = useState<Entry>()
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -179,7 +185,11 @@ export function RecordDialog({ row, close }: { row: Row; close: () => void }) {
                 onClick={() =>
                   void save(
                     'Pelican-' + row.model + '-' + row.at + '.json',
-                    JSON.stringify(entry, null, 2),
+                    JSON.stringify(
+                      { ...entry, meta: records.find((r) => r.id === row.id) ?? row },
+                      null,
+                      2,
+                    ),
                     toast,
                   )
                 }
@@ -236,6 +246,11 @@ const csv = (rows: Row[]) => {
       '命中次数',
       '耗时 (ms)',
       '参考库版本',
+      '最终答案正确率',
+      ...axes.flatMap((a) => {
+        const [name, pass, fail] = labels[a]
+        return [pass, fail, '待复核'].map((x) => name + x + '数')
+      }),
     ],
     ...rows.map((r) => [
       new Date(r.at).toISOString(),
@@ -251,6 +266,12 @@ const csv = (rows: Row[]) => {
       r.hits,
       r.elapsed,
       r.version,
+      answerRate(r.candy),
+      ...axes.flatMap<number | undefined>((a) => {
+        if (!r.candy) return [undefined, undefined, undefined]
+        const { pass, fail, review } = tally(r.candy, a)
+        return [pass, fail, review]
+      }),
     ]),
   ]
   return '\uFEFF' + data.map((r) => r.map(cell).join(',')).join('\r\n')
@@ -288,6 +309,16 @@ function Compare({ rows, close }: { rows: Row[]; close: () => void }) {
                         ? percent(r.hits / (r.attempts - r.failed))
                         : '—',
                   ],
+                  ['最终答案正确率', (r) => percent(answerRate(r.candy))],
+                  ...(rows.some((r) => r.kind === 'candy') ? axes : []).map((axis) => [
+                    labels[axis][0],
+                    (r: Row) =>
+                      r.kind !== 'candy'
+                        ? '—'
+                        : r.candy
+                          ? breakdown(r.candy, axis)
+                          : '旧记录未复核',
+                  ]),
                   ['总耗时', (r) => duration(r.elapsed)],
                 ] as [string, (r: Row) => string][]
               ).map(([k, f]) => (
