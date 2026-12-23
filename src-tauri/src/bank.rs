@@ -13,8 +13,8 @@ use uuid::Uuid;
 
 use crate::{Res, err};
 
-const MANIFEST: &[u8] = include_bytes!("../data/unified_bank.json");
-const BINARY: &[u8] = include_bytes!("../data/shared_detector.bin");
+static MANIFEST: &[u8] = include_bytes!("../data/unified_bank.json");
+static BINARY: &[u8] = include_bytes!("../data/shared_detector.bin");
 const FILE: &str = "shared_detector.bin";
 const INDEX: &str = "unified_bank.json";
 const MAX_BIN: usize = 96 * 1024 * 1024;

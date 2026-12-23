@@ -1,6 +1,12 @@
-# Pelican Lab 0.1.2 · Windows x64 验收记录
+# Pelican Lab 0.1.3 · Windows x64 验收记录
 
-2026-12-22 · 本机 Windows 桌面和 WebView2
+2026-12-23 · 本机 Windows 桌面和 WebView2
+
+## 0.1.3 糖果题独立正确性复核与回归
+
+- 保留原版 Candy Eval `21` 数字命中口径，新增独立正确性复核引擎（`src/candy.ts`），按样本分别记录最终答案、取糖方案与最小性证明；支持逐项人工改判与恢复自动判断、历史横向对照、旧记录兼容及 CSV / JSON 完整导出，后端新增 `review_candy` 持久化更新。
+- 重新执行 TypeScript、51 项 Vitest 单测（含新增 `tests/candy.test.ts` 32 项，覆盖 201,600 种六类糖果分布穷举与多类边界/合成回答回归）、12 项 Rust 离线单测（含新增 `candy_review_roundtrip`）、`cargo clippy --locked --all-targets -- -D warnings` 零警告以及 Edge Playwright 全量 UI 回归（含糖果复核、人工改判与恢复、旧记录兼容、对照与 CSV / JSON 导出、关闭自动保存不落库、深色模式与 `1280 × 828` / `960 × 650` 溢出检查），全部通过。
+- 发布构建使用独立 Cargo 缓存与路径重映射，并将内置参考库 `MANIFEST` / `BINARY` 改为 `static` 消除 `codegen-units = 16` 下 `.rdata` 重复打包（便携版体积回落至 26.06 MiB、NSIS 安装包 11.18 MiB）；完成 `tools/release.ps1` 完整性与成员逐项 SHA-256 校验（确认仅 Tauri 打包类型标记 `UNK`/`NSS` 字节差、本机用户路径零泄漏）。
 
 ## 0.1.2 三栏基准更新与回归
 
@@ -18,8 +24,8 @@
 
 | 项目 | 实际执行 | 结果 |
 | --- | --- | --- |
-| Rust | 14 项，包括 3 项需要额外测试条件的检查 | 通过 |
-| 前端 | 19 项 Vitest 检查 | 通过 |
+| Rust | 15 项，包括 3 项需要额外测试条件的检查 | 通过 |
+| 前端 | 51 项 Vitest 检查（含 32 项糖果复核与穷举测试） | 通过 |
 | UI | Edge 浏览器驱动发布前端，Tauri 通信替身，1280 × 828 与 960 × 650 | 通过 |
 | 手动模式 | 真实桌面窗口粘贴三份 Dubias 公开回答，调用 SDK 后重新打开 SQLite 历史 | 共提取 686 个数字，第一候选为 claude-haiku-4.5，与样例相符 |
 | API 模式 | 桌面填写回环地址、模拟密钥和模型 ID，发送 3 次指纹、3 次糖果、1 次 SVG 请求 | 7 个流式 Responses 请求成功，解析评分、3/3 命中和三栏回放均验证 |

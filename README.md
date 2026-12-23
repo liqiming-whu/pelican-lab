@@ -11,17 +11,17 @@
 手动模式完全离线可用 · API 模式直连自填地址，无需反代、CPA 或本地 HTTP 服务
 
 <p>
-  <a href="https://github.com/liqiming-whu/pelican-lab/releases/download/v0.1.2/Pelican-Lab-0.1.2-x64-Portable.exe"><strong>下载免安装便携 EXE</strong></a>
+  <a href="https://github.com/liqiming-whu/pelican-lab/releases/download/v0.1.3/Pelican-Lab-0.1.3-x64-Portable.exe"><strong>下载免安装便携 EXE</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/liqiming-whu/pelican-lab/releases/download/v0.1.2/Pelican-Lab-0.1.2-x64-Portable.zip">便携 ZIP（含说明）</a>
+  <a href="https://github.com/liqiming-whu/pelican-lab/releases/download/v0.1.3/Pelican-Lab-0.1.3-x64-Portable.zip">便携 ZIP（含说明）</a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/liqiming-whu/pelican-lab/releases/download/v0.1.2/Pelican-Lab-0.1.2-x64-Setup.exe">当前用户安装包</a>
+  <a href="https://github.com/liqiming-whu/pelican-lab/releases/download/v0.1.3/Pelican-Lab-0.1.3-x64-Setup.exe">当前用户安装包</a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/liqiming-whu/pelican-lab/releases/download/v0.1.2/SHA256SUMS.txt">SHA-256 校验</a>
+  <a href="https://github.com/liqiming-whu/pelican-lab/releases/download/v0.1.3/SHA256SUMS.txt">SHA-256 校验</a>
 </p>
 
 <p>
-  <a href="https://github.com/liqiming-whu/pelican-lab/releases/tag/v0.1.2">v0.1.2 发布页</a>
+  <a href="https://github.com/liqiming-whu/pelican-lab/releases/tag/v0.1.3">v0.1.3 发布页</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/liqiming-whu/pelican-lab/releases/latest">最新版本</a>
   &nbsp;·&nbsp;
@@ -41,12 +41,12 @@
 | 模块 | 用途 | 特色能力 |
 | :--- | :--- | :--- |
 | **模型指纹（Dubias）** | 通过 3 组随机数字序列比对模型家族与候选排名 | 内置 84 个参考模型（`lmfpd 0.4.0`），支持离线手动粘贴或 API 多轮直连，支持官方源/镜像更新与回退 |
-| **糖果推理（Candy Eval）** | 复现原版糖果题检验数字边界与推理一致性 | 支持单次或 1–10 次重复测验，自动判定 `21` 边界命中并保留原文与推理过程供复核 |
+| **糖果推理（Candy Eval）** | 复现原版糖果题检验数字边界与推理一致性 | 支持单次或 1–10 次重复测验，保留 `21` 命中口径并独立复核最终答案、取糖方案与最小性证明，支持人工改判与导出 |
 | **鹈鹕实验室（SVG 对照）** | 同一时间轴并排审看多份鹈鹕骑车 SVG 动画 | 默认三栏内置三大模型代表作，独立无脚本沙箱播放，支持调速、单步、盲评导出与 8 道骑车变体题库 |
 | **连接与检测历史** | 管理 API 站点、回溯与横向比对历史结果 | 四协议原生直连，支持 Windows 凭据库可选存密，SQLite 本地记录支持 2–4 条对照与 CSV / JSON 导出 |
 
 > [!NOTE]
-> **v0.1.2 更新亮点**：鹈鹕实验室正式收录 `Gemini 4 Neon` 代表作 **《金湾满载》**（配纯白画布装裱），默认即开启三栏同步对照，并附带完整耗时记录与哈基米三作实测评测。同时保留 `0.1.1` 引入的 GamePP（`GPP64.dll` / `0xc0000428`）窗口兼容修复，便携版升级时保留同级 `PelicanLab-data` 目录即可无缝继承历史数据。
+> **v0.1.3 更新亮点**：糖果推理新增**独立正确性复核**，在保留原版 Candy Eval `21` 数字命中口径的同时，分开记录最终答案、取糖方案（经 201,600 种组合穷举验证）与最小性证明，支持逐项人工复核/恢复、历史横向对照及 CSV / JSON 完整导出；完整保留 `v0.1.2` 默认三栏鹈鹕基准对照与 `0.1.1` GamePP（`GPP64.dll` / `0xc0000428`）兼容修复，便携版升级时保留同级 `PelicanLab-data` 目录即可无缝继承历史数据。
 
 ---
 
@@ -105,8 +105,8 @@
 
 ### 获取与打开
 
-- **免安装试用**：将 `Pelican-Lab-0.1.2-x64-Portable.exe` 放进可写的独立文件夹双击运行，或完整解压同名 ZIP 后启动。**请保留文件名末尾的 `-Portable`**，它决定了数据存放于同级目录。
-- **安装使用**：运行 `Pelican-Lab-0.1.2-x64-Setup.exe`，安装范围为当前 Windows 用户。
+- **免安装试用**：将 `Pelican-Lab-0.1.3-x64-Portable.exe` 放进可写的独立文件夹双击运行，或完整解压同名 ZIP 后启动。**请保留文件名末尾的 `-Portable`**，它决定了数据存放于同级目录。
+- **安装使用**：运行 `Pelican-Lab-0.1.3-x64-Setup.exe`，安装范围为当前 Windows 用户。
 - **运行环境**：Windows 10/11 x64 与 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（缺少运行时需先安装）。运行发布版无需安装任何开发工具。
 - **单实例与版本切换**：同一时间仅允许打开一个实例；切换版本前请先退出正在运行的 Pelican Lab。
 - **哈希校验**：当前发布未做 Authenticode 代码签名。可在 PowerShell 中运行以下命令，与同版本发布页的 `SHA256SUMS.txt` 逐字节核对：
@@ -150,7 +150,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '文件路径'
 
 沿用 [Candy Eval 原版题目和规则](https://github.com/haowang02/cpa-plugin-codex-candy-eval/blob/68e554740e11c373a9127ab5490f23f20bc28e0a/internal/plugin/candy.go)：回答中出现前后均不紧邻阿拉伯数字的 **21** 即判定命中。推理过程提及 `21` 同样可能命中，建议展开原文复核；失败请求不计入命中率。
 
-**独立正确性复核**（v0.1.3 源码）按每次回答分别记录最终答案、取糖方案和最小性证明。最终答案正确率只计算已判定的回答，待复核数单列。即使答对 21 颗，也要分别核对方案和证明。系统只识别明确的结论和形状配额，无法可靠识别的表述及自然语言证明留给人工复核。
+**独立正确性复核**（v0.1.3 新增）按每次回答分别记录最终答案、取糖方案和最小性证明。最终答案正确率只计算已判定的回答，待复核数单列。即使答对 21 颗，也要分别核对方案和证明。系统只识别明确的结论和形状配额，无法可靠识别的表述及自然语言证明留给人工复核。
 
 - **方案**需符合库存、保证配对，并与明确给出的总数一致。穷举六类糖的 201,600 种数量分布，唯一最优方案为圆形 9 颗、五角星 12 颗。圆形至少有一颗非西瓜味，五角星一定同时含有苹果和桃子味。
 - **最小性**可按以下思路复核。总数不超过 20 时，若圆形不超过 8 颗或五角星不超过 4 颗，对应形状可全是西瓜味。否则圆形至多 15 颗、五角星至多 11 颗，两种形状均可只取到苹果和西瓜味。
